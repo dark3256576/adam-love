@@ -3,293 +3,371 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
 <title>Для тебя</title>
+
 <style>
-*{box-sizing:border-box}
-body{
-margin:0;
-background:#000;
-color:#aaa;
-font-family:monospace;
-overflow:hidden;
+* {
+    box-sizing: border-box;
 }
-header{
-position:absolute;
-top:6%;
-width:100%;
-text-align:center;
-font-size:16px;
+
+body {
+    margin: 0;
+    background: #000;
+    color: #aaa;
+    overflow: hidden;
+    font-family: monospace;
 }
-canvas{
-position:absolute;
-top:10%;
-width:100%;
-height:63%;
+
+canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
 }
-#love{
-position:absolute;
-top:73%;
-width:100%;
-text-align:center;
-color:#ff548e;
-font-size:19px;
-letter-spacing:3px;
-text-shadow:0 0 15px #ff0066;
-animation:appear 5s ease both;
+
+header {
+    position: fixed;
+    top: 6%;
+    width: 100%;
+    text-align: center;
+    font-size: 15px;
+    color: #bbb;
+    z-index: 2;
 }
-@keyframes appear{
-0%,60%{opacity:0}
-100%{opacity:1}
+
+.cursor {
+    animation: blink 0.8s infinite;
 }
-.terminal{
-position:absolute;
-bottom:3%;
-left:4%;
-width:92%;
-height:18%;
-background:#101016;
-border:1px solid #292932;
-border-radius:12px;
-overflow:hidden;
+
+@keyframes blink {
+    50% { opacity: 0; }
 }
-.bar{
-padding:10px;
-background:#191920;
-font-size:11px;
+
+.terminal {
+    position: fixed;
+    bottom: 4%;
+    left: 4%;
+    width: 92%;
+    background: rgba(15, 15, 19, 0.96);
+    border: 1px solid #303036;
+    border-radius: 13px;
+    overflow: hidden;
+    z-index: 3;
 }
-.dot{
-display:inline-block;
-width:9px;
-height:9px;
-border-radius:50%;
-margin-right:5px;
+
+.bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: #19191e;
+    padding: 12px;
 }
-pre{
-margin:10px;
-font-size:11px;
-line-height:1.5;
-color:#d58cab;
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
 }
-.cursor{
-animation:blink 1s infinite;
+
+.red { background: #ff605c; }
+.yellow { background: #ffbd44; }
+.green { background: #00ca4e; }
+
+.filename {
+    margin-left: 9px;
+    font-size: 12px;
+    color: #aaa;
 }
-@keyframes blink{
-50%{opacity:0}
+
+pre {
+    margin: 0;
+    padding: 12px;
+    font-size: 11px;
+    line-height: 1.7;
+    height: 140px;
+    overflow: hidden;
+    color: #b7b7c1;
+}
+
+#start {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000;
+    z-index: 20;
+}
+
+#start button {
+    background: transparent;
+    border: 1px solid #44202a;
+    color: #d3a4b0;
+    padding: 14px 25px;
+    border-radius: 8px;
+    font-family: monospace;
+    font-size: 14px;
 }
 </style>
 </head>
+
 <body>
 
-<header>для тебя:<span class="cursor">|</span></header>
-<canvas id="canvas"></canvas>
-<div id="love">Я ТЕБЯ ЛЮБЛЮ</div>
+<header>
+    для тебя:<span class="cursor">|</span>
+</header>
+
+<canvas id="rain"></canvas>
 
 <div class="terminal">
-<div class="bar">
-<span class="dot" style="background:#ff605c"></span>
-<span class="dot" style="background:#ffbd44"></span>
-<span class="dot" style="background:#00ca4e"></span>
-rose.py — main()
+    <div class="bar">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+
+        <span class="filename">
+            love.py — main()
+        </span>
+    </div>
+
+    <pre id="terminal"></pre>
 </div>
-<pre id="code"></pre>
+
+<div id="start">
+    <button id="open">Открыть</button>
 </div>
+
+<audio id="music" loop preload="auto">
+    <source src="angel.mp3" type="audio/mpeg">
+</audio>
 
 <script>
-const canvas=document.getElementById("canvas");
-const ctx=canvas.getContext("2d");
-let w,h;
 
-function resize(){
-w=canvas.clientWidth;
-h=canvas.clientHeight;
-const d=Math.min(devicePixelRatio,2);
-canvas.width=w*d;
-canvas.height=h*d;
-ctx.setTransform(d,0,0,d,0,0);
-}
-resize();
-addEventListener("resize",resize);
+const canvas = document.getElementById("rain");
+const ctx = canvas.getContext("2d");
 
-const points=[];
-const chars=".:+*o01#@";
+const music = document.getElementById("music");
 
-function point(x,y,z,type,light){
-points.push({
-x,y,z,type,light,
-char:chars[Math.floor(Math.random()*chars.length)]
-});
-}
+let W, H;
+let running = false;
+let particles = [];
 
-for(let layer=0;layer<6;layer++){
-const count=4+layer;
-const size=0.28+layer*0.13;
-const base=0.05+layer*0.09;
-
-for(let p=0;p<count;p++){
-const angle=p*Math.PI*2/count+layer*1.1;
-
-for(let j=0;j<20;j++){
-const v=j/19;
-
-for(let k=0;k<19;k++){
-const u=k/18*2-1;
-const width=size*Math.sin(Math.PI*v)*0.65;
-
-const radial=base+
-size*(0.25*v+0.75*v*v)
-+0.09*u*u*v;
-
-const tangent=u*width;
-
-const y=0.85-layer*0.055+
-size*(1.35*v-0.8*v*v)
--0.16*u*u*v;
-
-const x=Math.cos(angle)*radial
--Math.sin(angle)*tangent;
-
-const z=Math.sin(angle)*radial
-+Math.cos(angle)*tangent;
-
-point(x,y,z,"petal",
-0.35+0.65*v);
-}
-}
-}
-}
-
-for(let j=0;j<180;j++){
-const t=j/179;
-const y=0.82-t*2.7;
-const bend=0.13*Math.sin(t*3);
-
-for(let k=0;k<10;k++){
-const a=k*Math.PI*2/10;
-point(
-bend+Math.cos(a)*0.035,
-y,
-Math.sin(a)*0.035,
-"green",0.7
-);
-}
-}
-
-for(let leaf=0;leaf<3;leaf++){
-const angle=leaf*2.4;
-const height=-0.15-leaf*0.55;
-
-for(let j=0;j<30;j++){
-const v=j/29;
-for(let k=0;k<15;k++){
-const u=k/14*2-1;
-const width=Math.sin(v*Math.PI)*0.2;
-const r=v*0.65;
-point(
-Math.cos(angle)*r-
-Math.sin(angle)*u*width,
-height+v*0.38+
-0.08*Math.sin(v*Math.PI),
-Math.sin(angle)*r+
-Math.cos(angle)*u*width,
-"green",0.4+0.6*v
-);
-}
-}
-}
-
-function draw(time){
-const t=time*0.001;
-ctx.clearRect(0,0,w,h);
-
-const angle=t*0.38;
-const ca=Math.cos(angle);
-const sa=Math.sin(angle);
-const scale=Math.min(w/2.5,h/3.6);
-
-const tilt=0.28;
-const ct=Math.cos(tilt);
-const st=Math.sin(tilt);
-
-const projected=points.map(p=>{
-const x=p.x*ca-p.z*sa;
-const z=p.x*sa+p.z*ca;
-const y=p.y*ct-z*st;
-const depth=p.y*st+z*ct;
-const perspective=5/(5-depth);
-
-return{
-x:w/2+x*scale*perspective,
-y:h*0.44-y*scale*perspective,
-depth,
-type:p.type,
-light:p.light,
-char:p.char
-};
-});
-
-projected.sort((a,b)=>a.depth-b.depth);
-
-ctx.font="4.5px monospace";
-
-for(const p of projected){
-const brightness=Math.max(
-0.18,
-Math.min(1,p.light*0.75+p.depth*0.25)
-);
-
-ctx.globalAlpha=brightness;
-
-if(p.type==="green"){
-ctx.fillStyle=p.light>0.8
-?"#80ffad":"#168b49";
-}else{
-ctx.fillStyle=p.light>0.93
-?"#ffd1e5"
-:p.light>0.7
-?"#ff427f":"#b80040";
-}
-
-ctx.fillText(p.char,p.x,p.y);
-}
-
-ctx.globalAlpha=1;
-requestAnimationFrame(draw);
-}
-
-requestAnimationFrame(draw);
-
-const lines=[
-"import math",
-"from universe import love",
-"",
-"def create_rose():",
-"    petals = generate_petals()",
-"    stem = generate_stem()",
-"    rose.rotate()",
-"",
-"def main():",
-"    message = 'Я ТЕБЯ ЛЮБЛЮ'",
-"    while True:",
-"        rose.render()",
-"        love.infinity()"
+const phrases = [
+    "Я тебя люблю",
+    "I love you"
 ];
 
-let line=0;
+const colors = [
+    "#ff153d",
+    "#e00032",
+    "#990024",
+    "#ff4565",
+    "#ffffff",
+    "#d7d7d7"
+];
 
-function updateCode(){
-let text="";
-for(let i=0;i<5;i++){
-const n=(line+i)%lines.length;
-text+=String(n+1).padStart(2,"0")
-+"  "+lines[n]+"\n";
-}
-document.getElementById("code").textContent=text;
-line=(line+1)%lines.length;
+function resize() {
+
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    const dpr = Math.min(
+        window.devicePixelRatio || 1, 2
+    );
+
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-updateCode();
-setInterval(updateCode,850);
+resize();
+
+window.addEventListener("resize", resize);
+
+function random(min, max) {
+    return min + Math.random() * (max - min);
+}
+
+function createWord() {
+
+    const text = phrases[
+        Math.floor(Math.random() * phrases.length)
+    ];
+
+    const size = random(10, 19);
+
+    ctx.font = size + "px monospace";
+
+    const width = ctx.measureText(text).width;
+
+    return {
+
+        text: text,
+
+        x: random(5, Math.max(5, W - width - 5)),
+
+        y: random(-100, -20),
+
+        speed: random(35, 115),
+
+        drift: random(-10, 10),
+
+        size: size,
+
+        opacity: random(0.35, 1),
+
+        phase: random(0, Math.PI * 2),
+
+        color: colors[
+            Math.floor(Math.random() * colors.length)
+        ]
+    };
+}
+
+let last = 0;
+let spawn = 0;
+
+function animate(now) {
+
+    if (!running) return;
+
+    const dt = last
+        ? Math.min((now - last) / 1000, 0.05)
+        : 0;
+
+    last = now;
+
+    ctx.clearRect(0, 0, W, H);
+
+    spawn += dt;
+
+    if (spawn > 0.13) {
+
+        spawn = 0;
+
+        if (particles.length < 150) {
+            particles.push(createWord());
+        }
+    }
+
+    for (const p of particles) {
+
+        p.y += p.speed * dt;
+
+        p.x += (
+            p.drift +
+            Math.sin(now / 1700 + p.phase) * 5
+        ) * dt;
+
+        const fadeIn = Math.min(
+            1, Math.max(0, p.y / 70)
+        );
+
+        const fadeOut = Math.max(
+            0, Math.min(1, (H - p.y) / 170)
+        );
+
+        ctx.globalAlpha =
+            p.opacity * fadeIn * fadeOut;
+
+        ctx.font = p.size + "px monospace";
+
+        ctx.fillStyle = p.color;
+
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 5;
+
+        ctx.fillText(p.text, p.x, p.y);
+    }
+
+    particles = particles.filter(
+        p => p.y < H + 30
+    );
+
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    requestAnimationFrame(animate);
+}
+
+const lines = [
+
+    '<span style="color:#c586c0">import</span> time',
+
+    '<span style="color:#c586c0">from</span> universe <span style="color:#c586c0">import</span> love',
+
+    'message = <span style="color:#ce9178">"Я тебя люблю"</span>',
+
+    'message_en = <span style="color:#ce9178">"I love you"</span>',
+
+    '',
+
+    '<span style="color:#569cd6">def</span> <span style="color:#dcdcaa">main</span>():',
+
+    '    <span style="color:#c586c0">while</span> True:',
+
+    '        love.generate()',
+
+    '        words.fall()',
+
+    '        time.sleep(0.13)',
+
+    '        love = infinity',
+
+    '',
+
+    'main()',
+
+    '<span style="color:#6a9955"># forever...</span>'
+];
+
+let line = 0;
+
+function updateTerminal() {
+
+    let output = "";
+
+    for (let i = 0; i < 6; i++) {
+
+        const n = (line + i) % lines.length;
+
+        output +=
+            '<span style="color:#555">' +
+            String(n + 1).padStart(2, "0") +
+            '</span>  ' +
+            lines[n] + "\n";
+    }
+
+    document.getElementById("terminal")
+        .innerHTML = output;
+
+    line++;
+}
+
+document.getElementById("open")
+.addEventListener("click", () => {
+
+    document.getElementById("start").remove();
+
+    music.volume = 0.65;
+
+    music.play().catch(() => {
+        console.log("Audio unavailable");
+    });
+
+    running = true;
+
+    updateTerminal();
+
+    setInterval(updateTerminal, 650);
+
+    requestAnimationFrame(animate);
+});
+
 </script>
+
 </body>
 </html>
