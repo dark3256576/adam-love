@@ -6,211 +6,290 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Для тебя</title>
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  background: #000;
-  color: #aaa;
-  font-family: monospace;
-  overflow: hidden;
+*{box-sizing:border-box}
+body{
+margin:0;
+background:#000;
+color:#aaa;
+font-family:monospace;
+overflow:hidden;
 }
-header {
-  position: absolute;
-  top: 8%;
-  width: 100%;
-  text-align: center;
-  font-size: 15px;
+header{
+position:absolute;
+top:6%;
+width:100%;
+text-align:center;
+font-size:16px;
 }
-canvas {
-  position: absolute;
-  top: 13%;
-  width: 100%;
-  height: 64%;
+canvas{
+position:absolute;
+top:10%;
+width:100%;
+height:63%;
 }
-.terminal {
-  position: absolute;
-  bottom: 3%;
-  left: 4%;
-  width: 92%;
-  height: 20%;
-  background: #0e0e14;
-  border: 1px solid #25252e;
-  border-radius: 12px;
-  overflow: hidden;
+#love{
+position:absolute;
+top:73%;
+width:100%;
+text-align:center;
+color:#ff548e;
+font-size:19px;
+letter-spacing:3px;
+text-shadow:0 0 15px #ff0066;
+animation:appear 5s ease both;
 }
-.bar {
-  padding: 10px;
-  background: #17171e;
-  font-size: 10px;
+@keyframes appear{
+0%,60%{opacity:0}
+100%{opacity:1}
 }
-.dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  margin-right: 4px;
+.terminal{
+position:absolute;
+bottom:3%;
+left:4%;
+width:92%;
+height:18%;
+background:#101016;
+border:1px solid #292932;
+border-radius:12px;
+overflow:hidden;
 }
-pre {
-  margin: 10px;
-  font-size: 10px;
-  line-height: 1.6;
-  color: #d78bad;
+.bar{
+padding:10px;
+background:#191920;
+font-size:11px;
 }
-.cursor {
-  animation: blink 1s infinite;
+.dot{
+display:inline-block;
+width:9px;
+height:9px;
+border-radius:50%;
+margin-right:5px;
 }
-@keyframes blink {
-  50% { opacity: 0; }
+pre{
+margin:10px;
+font-size:11px;
+line-height:1.5;
+color:#d58cab;
+}
+.cursor{
+animation:blink 1s infinite;
+}
+@keyframes blink{
+50%{opacity:0}
 }
 </style>
 </head>
 <body>
 
 <header>для тебя:<span class="cursor">|</span></header>
-
-<canvas id="rose"></canvas>
+<canvas id="canvas"></canvas>
+<div id="love">Я ТЕБЯ ЛЮБЛЮ</div>
 
 <div class="terminal">
 <div class="bar">
 <span class="dot" style="background:#ff605c"></span>
 <span class="dot" style="background:#ffbd44"></span>
 <span class="dot" style="background:#00ca4e"></span>
- bloom.py — main()
+rose.py — main()
 </div>
 <pre id="code"></pre>
 </div>
 
 <script>
-const canvas = document.getElementById("rose");
-const ctx = canvas.getContext("2d");
-let w, h;
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+let w,h;
 
-function resize() {
-  w = canvas.clientWidth;
-  h = canvas.clientHeight;
-  canvas.width = w * devicePixelRatio;
-  canvas.height = h * devicePixelRatio;
-  ctx.setTransform(devicePixelRatio,0,0,
-                   devicePixelRatio,0,0);
+function resize(){
+w=canvas.clientWidth;
+h=canvas.clientHeight;
+const d=Math.min(devicePixelRatio,2);
+canvas.width=w*d;
+canvas.height=h*d;
+ctx.setTransform(d,0,0,d,0,0);
 }
 resize();
-window.addEventListener("resize", resize);
+addEventListener("resize",resize);
 
-const points = [];
-const chars = "01*+.:#@";
-const random = Math.random;
+const points=[];
+const chars=".:+*o01#@";
 
-for (let layer = 0; layer < 9; layer++) {
-  const count = 5 + layer;
-  const radius = 0.1 + layer * 0.105;
-
-  for (let p = 0; p < count; p++) {
-    const angle = p * Math.PI * 2 / count
-                + layer * 1.15;
-
-    for (let k = 0; k < 150; k++) {
-      const u = random() * 2 - 1;
-      const v = random();
-      const width = Math.sin(v * Math.PI) * 0.32;
-      const r = radius + v * 0.25;
-      const a = angle + u * width / (r + 0.1);
-
-      points.push({
-        x: Math.cos(a) * r,
-        z: Math.sin(a) * r,
-        y: 0.65 - layer * 0.085
-           + Math.sin(v * Math.PI) * 0.23
-           - u * u * 0.12,
-        c: chars[Math.floor(random()*chars.length)],
-        seed: random(),
-        dx: random()*2-1,
-        dy: random()*2-1
-      });
-    }
-  }
+function point(x,y,z,type,light){
+points.push({
+x,y,z,type,light,
+char:chars[Math.floor(Math.random()*chars.length)]
+});
 }
 
-function draw(time) {
-  const t = time * 0.001;
-  ctx.clearRect(0,0,w,h);
+for(let layer=0;layer<6;layer++){
+const count=4+layer;
+const size=0.28+layer*0.13;
+const base=0.05+layer*0.09;
 
-  const angle = t * 0.45;
-  const scale = Math.min(w,h) * 0.35;
-  const phase = t % 18;
-  const burst = phase > 13
-    ? Math.sin((phase-13)/5*Math.PI) : 0;
+for(let p=0;p<count;p++){
+const angle=p*Math.PI*2/count+layer*1.1;
 
-  const projected = points.map(p => {
-    const x = p.x*Math.cos(angle)
-            - p.z*Math.sin(angle);
-    const z = p.x*Math.sin(angle)
-            + p.z*Math.cos(angle);
+for(let j=0;j<20;j++){
+const v=j/19;
 
-    const y = p.y*0.72-z*0.69;
-    const depth = z*0.72+p.y*0.69;
-    const perspective = 3/(3-depth);
+for(let k=0;k<19;k++){
+const u=k/18*2-1;
+const width=size*Math.sin(Math.PI*v)*0.65;
 
-    return {
-      x: w/2+x*scale*perspective
-         + p.dx*burst*130,
-      y: h/2-y*scale*perspective
-         + p.dy*burst*150,
-      z: depth,
-      c: p.c,
-      seed: p.seed
-    };
-  });
+const radial=base+
+size*(0.25*v+0.75*v*v)
++0.09*u*u*v;
 
-  projected.sort((a,b)=>a.z-b.z);
-  ctx.font = "5px monospace";
+const tangent=u*width;
 
-  for (const p of projected) {
-    const light = Math.max(0.2,
-                  Math.min(1,0.55+p.z*0.4));
+const y=0.85-layer*0.055+
+size*(1.35*v-0.8*v*v)
+-0.16*u*u*v;
 
-    ctx.globalAlpha = light*(1-burst*0.3);
-    ctx.fillStyle = p.seed > 0.83
-      ? "#ffe3f2"
-      : p.seed > 0.4
-      ? "#ff197b"
-      : "#92003e";
+const x=Math.cos(angle)*radial
+-Math.sin(angle)*tangent;
 
-    ctx.fillText(p.c,p.x,p.y);
-  }
+const z=Math.sin(angle)*radial
++Math.cos(angle)*tangent;
 
-  ctx.globalAlpha = 1;
-  requestAnimationFrame(draw);
+point(x,y,z,"petal",
+0.35+0.65*v);
 }
+}
+}
+}
+
+for(let j=0;j<180;j++){
+const t=j/179;
+const y=0.82-t*2.7;
+const bend=0.13*Math.sin(t*3);
+
+for(let k=0;k<10;k++){
+const a=k*Math.PI*2/10;
+point(
+bend+Math.cos(a)*0.035,
+y,
+Math.sin(a)*0.035,
+"green",0.7
+);
+}
+}
+
+for(let leaf=0;leaf<3;leaf++){
+const angle=leaf*2.4;
+const height=-0.15-leaf*0.55;
+
+for(let j=0;j<30;j++){
+const v=j/29;
+for(let k=0;k<15;k++){
+const u=k/14*2-1;
+const width=Math.sin(v*Math.PI)*0.2;
+const r=v*0.65;
+point(
+Math.cos(angle)*r-
+Math.sin(angle)*u*width,
+height+v*0.38+
+0.08*Math.sin(v*Math.PI),
+Math.sin(angle)*r+
+Math.cos(angle)*u*width,
+"green",0.4+0.6*v
+);
+}
+}
+}
+
+function draw(time){
+const t=time*0.001;
+ctx.clearRect(0,0,w,h);
+
+const angle=t*0.38;
+const ca=Math.cos(angle);
+const sa=Math.sin(angle);
+const scale=Math.min(w/2.5,h/3.6);
+
+const tilt=0.28;
+const ct=Math.cos(tilt);
+const st=Math.sin(tilt);
+
+const projected=points.map(p=>{
+const x=p.x*ca-p.z*sa;
+const z=p.x*sa+p.z*ca;
+const y=p.y*ct-z*st;
+const depth=p.y*st+z*ct;
+const perspective=5/(5-depth);
+
+return{
+x:w/2+x*scale*perspective,
+y:h*0.44-y*scale*perspective,
+depth,
+type:p.type,
+light:p.light,
+char:p.char
+};
+});
+
+projected.sort((a,b)=>a.depth-b.depth);
+
+ctx.font="4.5px monospace";
+
+for(const p of projected){
+const brightness=Math.max(
+0.18,
+Math.min(1,p.light*0.75+p.depth*0.25)
+);
+
+ctx.globalAlpha=brightness;
+
+if(p.type==="green"){
+ctx.fillStyle=p.light>0.8
+?"#80ffad":"#168b49";
+}else{
+ctx.fillStyle=p.light>0.93
+?"#ffd1e5"
+:p.light>0.7
+?"#ff427f":"#b80040";
+}
+
+ctx.fillText(p.char,p.x,p.y);
+}
+
+ctx.globalAlpha=1;
+requestAnimationFrame(draw);
+}
+
 requestAnimationFrame(draw);
 
-const lines = [
-  "def bloom(time, petals):",
-  "    for petal in petals:",
-  "        angle = time * 0.45",
-  "        rose.rotate(angle)",
-  "        particles.render()",
-  "",
-  "def main():",
-  "    message = 'Я ТЕБЯ ЛЮБЛЮ'",
-  "    while True:",
-  "        bloom(time, petals)",
-  "        screen.refresh()"
+const lines=[
+"import math",
+"from universe import love",
+"",
+"def create_rose():",
+"    petals = generate_petals()",
+"    stem = generate_stem()",
+"    rose.rotate()",
+"",
+"def main():",
+"    message = 'Я ТЕБЯ ЛЮБЛЮ'",
+"    while True:",
+"        rose.render()",
+"        love.infinity()"
 ];
 
-let line = 0;
-function updateCode() {
-  let output = "";
-  for(let i=0;i<6;i++) {
-    const n = (line+i)%lines.length;
-    output += String(n+1).padStart(2,"0")
-           + "  " + lines[n] + "\n";
-  }
-  document.getElementById("code").textContent=output;
-  line=(line+1)%lines.length;
-}
-updateCode();
-setInterval(updateCode,900);
-</script>
+let line=0;
 
+function updateCode(){
+let text="";
+for(let i=0;i<5;i++){
+const n=(line+i)%lines.length;
+text+=String(n+1).padStart(2,"0")
++"  "+lines[n]+"\n";
+}
+document.getElementById("code").textContent=text;
+line=(line+1)%lines.length;
+}
+
+updateCode();
+setInterval(updateCode,850);
+</script>
 </body>
 </html>
